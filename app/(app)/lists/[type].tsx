@@ -6,6 +6,7 @@ import {
   FlatList,
   RefreshControl,
   ActivityIndicator,
+  StatusBar,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -13,27 +14,38 @@ import {
   ArrowLeft,
   MapPin,
   Clock,
-  AlertCircle,
+  Inbox,
   FileText,
   Image as ImageIcon,
   Video,
   Music,
+  PenTool,
+  Send,
+  RotateCcw,
+  AlertTriangle,
+  CheckCircle2,
+  ChevronRight,
 } from 'lucide-react-native';
-import {
-  fetchActivities,
-  Activity,
-} from '@/services/paginationService';
+import { fetchActivities, Activity } from '@/services/paginationService';
 import { STATUS } from '@/utils/constants';
 import { calculateWaitingTime, formatDate } from '@/utils/dateFormat';
 
-const TYPE_TO_STATUS: Record<string, { status: number; title: string }> = {
-  draft: { status: STATUS.DRAFT, title: 'Drafts' },
-  waitlist: { status: STATUS.WAITING_IN_INPUT, title: 'Submitted Stories' },
-  'waiting-output': { status: STATUS.WAITING_IN_OUTPUT, title: 'In Output Queue' },   // ← ADD THIS
-  'input-to-stringer': { status: STATUS.INPUT_TO_STRINGER, title: 'Returned by Input' },
-  'output-to-stringer': { status: STATUS.OUTPUT_TO_STRINGER, title: 'Returned by Output' },
-  rejected: { status: STATUS.REJECTED, title: 'Rejected' },
-  published: { status: STATUS.PUBLISHED, title: 'Published' },
+type ConfigEntry = {
+  status: number;
+  title: string;
+  Icon: any;
+  bg: string;
+  accent: string;
+};
+
+const TYPE_CONFIG: Record<string, ConfigEntry> = {
+  draft: { status: STATUS.DRAFT, title: 'Drafts', Icon: PenTool, bg: '#737373', accent: '#a3a3a3' },
+  waitlist: { status: STATUS.WAITING_IN_INPUT, title: 'Submitted', Icon: Send, bg: '#ca8a04', accent: '#facc15' },
+  'waiting-output': { status: STATUS.WAITING_IN_OUTPUT, title: 'In Output Review', Icon: Clock, bg: '#0891b2', accent: '#22d3ee' },
+  'input-to-stringer': { status: STATUS.INPUT_TO_STRINGER, title: 'Returned by Input', Icon: RotateCcw, bg: '#2563eb', accent: '#60a5fa' },
+  'output-to-stringer': { status: STATUS.OUTPUT_TO_STRINGER, title: 'Returned by Output', Icon: RotateCcw, bg: '#7c3aed', accent: '#a78bfa' },
+  rejected: { status: STATUS.REJECTED, title: 'Rejected', Icon: AlertTriangle, bg: '#dc2626', accent: '#f87171' },
+  published: { status: STATUS.PUBLISHED, title: 'Published', Icon: CheckCircle2, bg: '#16a34a', accent: '#4ade80' },
 };
 
 const PRIORITY_COLOR: Record<string, string> = {
@@ -43,11 +55,11 @@ const PRIORITY_COLOR: Record<string, string> = {
   Low: '#16a34a',
 };
 
-const getMimeIcon = (mime: string) => {
-  if (mime?.startsWith('image/')) return <ImageIcon size={12} color="#fff" />;
-  if (mime?.startsWith('video/')) return <Video size={12} color="#fff" />;
-  if (mime?.startsWith('audio/')) return <Music size={12} color="#fff" />;
-  return <FileText size={12} color="#fff" />;
+const getMimeIcon = (mime: string, size = 11) => {
+  if (mime?.startsWith('image/')) return <ImageIcon size={size} color="#fff" />;
+  if (mime?.startsWith('video/')) return <Video size={size} color="#fff" />;
+  if (mime?.startsWith('audio/')) return <Music size={size} color="#fff" />;
+  return <FileText size={size} color="#fff" />;
 };
 
 const getMimeBg = (mime: string) => {
@@ -57,99 +69,110 @@ const getMimeBg = (mime: string) => {
   return '#f97316';
 };
 
-function StoryCard({ item }: { item: Activity }) {
+function GlassCard({ item }: { item: Activity }) {
   return (
     <TouchableOpacity
       activeOpacity={0.85}
       onPress={() => router.push(`/stories/${item.id}` as any)}
-      className="bg-white rounded-2xl p-4 mb-3 mx-4 border border-gray-100"
+      className="bg-white mx-4 mb-3"
+      style={{
+        borderRadius: 18,
+        padding: 14,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.06,
+        shadowRadius: 8,
+        elevation: 2,
+      }}
     >
-      {/* Status pill */}
-      {item.status_text ? (
-        <View className="self-start bg-teal-600 px-2 py-0.5 rounded-md mb-2">
-          <Text className="text-white text-[10px] font-medium">
-            {item.status_text}
-          </Text>
-        </View>
-      ) : null}
-
-      {/* Date */}
-      <Text className="text-xs text-gray-500 mb-1">
-        {formatDate(item.created_date)}
-      </Text>
-
-      {/* Headline */}
-      <Text
-        className="text-base font-semibold text-gray-900 leading-5"
-        numberOfLines={3}
-      >
-        {item.headline}
-      </Text>
-
-      <View className="h-px bg-gray-100 my-3" />
-
-      {/* Location + priority */}
-      <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center flex-1 mr-2">
-          <MapPin size={13} color="#6b7280" />
-          <Text className="text-sm text-gray-600 ml-1" numberOfLines={1}>
-            {item.location || 'No location'}
-          </Text>
-        </View>
-        <View>
-          <Text className="text-[10px] text-gray-400 text-right">priority</Text>
-          <Text
-            className="text-sm font-semibold"
-            style={{ color: PRIORITY_COLOR[item.priority_text] || '#6b7280' }}
+      <View className="flex-row items-center justify-between mb-2">
+        {item.priority_text ? (
+          <View
+            className="px-2.5 py-0.5 rounded-full"
+            style={{
+              backgroundColor: (PRIORITY_COLOR[item.priority_text] || '#737373') + '20',
+            }}
           >
-            {item.priority_text || 'Normal'}
-          </Text>
-        </View>
-      </View>
-
-      {/* Footer: attachments + waiting */}
-      <View className="flex-row items-center justify-between mt-3">
-        <View className="flex-row">
-          {(item.attachments || []).slice(0, 4).map((a: any, i: number) => (
-            <View
-              key={i}
-              className="w-6 h-6 rounded-full items-center justify-center"
-              style={{
-                backgroundColor: getMimeBg(a.mime),
-                marginLeft: i === 0 ? 0 : -6,
-                borderWidth: 1.5,
-                borderColor: '#fff',
-              }}
+            <Text
+              className="text-[10px] font-black tracking-wider uppercase"
+              style={{ color: PRIORITY_COLOR[item.priority_text] || '#737373' }}
             >
-              {getMimeIcon(a.mime)}
-            </View>
-          ))}
-          {(item.attachments?.length ?? 0) > 4 && (
-            <View
-              className="w-6 h-6 rounded-full bg-gray-500 items-center justify-center ml-[-6px]"
-              style={{ borderWidth: 1.5, borderColor: '#fff' }}
-            >
-              <Text className="text-white text-[9px] font-semibold">
-                +{(item.attachments?.length ?? 0) - 4}
-              </Text>
-            </View>
-          )}
-        </View>
-
-        <View className="flex-row items-center bg-red-700 px-2 py-1 rounded-full">
-          <Clock size={11} color="#fff" />
-          <Text className="text-white text-[10px] ml-1 font-medium">
+              {item.priority_text}
+            </Text>
+          </View>
+        ) : (
+          <View />
+        )}
+        <View className="flex-row items-center">
+          <Clock size={11} color="#9ca3af" />
+          <Text className="text-[11px] text-gray-500 ml-1">
             {calculateWaitingTime(item.created_date)}
           </Text>
         </View>
       </View>
+
+      <Text className="text-gray-900 font-black" style={{ fontSize: 15, lineHeight: 20 }} numberOfLines={2}>
+        {item.headline}
+      </Text>
+
+      <View className="flex-row items-center mt-2">
+        <MapPin size={11} color="#9ca3af" />
+        <Text className="text-[11px] text-gray-500 ml-1 flex-1" numberOfLines={1}>
+          {item.location || 'No location'}
+        </Text>
+        <Text className="text-[10px] text-gray-400">
+          {formatDate(item.created_date)}
+        </Text>
+      </View>
+
+      {(item.attachments?.length ?? 0) > 0 && (
+        <View className="flex-row items-center justify-between mt-2.5 pt-2.5 border-t border-gray-100">
+          <View className="flex-row">
+            {(item.attachments || []).slice(0, 5).map((a: any, i: number) => (
+              <View
+                key={i}
+                className="items-center justify-center"
+                style={{
+                  width: 22,
+                  height: 22,
+                  borderRadius: 7,
+                  backgroundColor: getMimeBg(a.mime),
+                  marginLeft: i === 0 ? 0 : -5,
+                  borderWidth: 1.5,
+                  borderColor: '#fff',
+                }}
+              >
+                {getMimeIcon(a.mime, 10)}
+              </View>
+            ))}
+            {(item.attachments?.length ?? 0) > 5 && (
+              <View
+                className="bg-gray-700 items-center justify-center"
+                style={{
+                  width: 22,
+                  height: 22,
+                  borderRadius: 7,
+                  marginLeft: -5,
+                  borderWidth: 1.5,
+                  borderColor: '#fff',
+                }}
+              >
+                <Text className="text-white text-[9px] font-black">
+                  +{(item.attachments?.length ?? 0) - 5}
+                </Text>
+              </View>
+            )}
+          </View>
+          <ChevronRight size={14} color="#9ca3af" />
+        </View>
+      )}
     </TouchableOpacity>
   );
 }
 
 export default function ListScreen() {
   const { type } = useLocalSearchParams<{ type: string }>();
-  const config = TYPE_TO_STATUS[type ?? ''] || TYPE_TO_STATUS.draft;
+  const config = TYPE_CONFIG[type ?? ''] || TYPE_CONFIG.draft;
 
   const [items, setItems] = useState<Activity[]>([]);
   const [page, setPage] = useState(1);
@@ -162,11 +185,7 @@ export default function ListScreen() {
   const load = useCallback(
     async (pageNum: number, append = false) => {
       try {
-        const data = await fetchActivities({
-          page: pageNum,
-          limit: 12,
-          status: config.status,
-        });
+        const data = await fetchActivities({ page: pageNum, limit: 12, status: config.status });
         const results = data.results || [];
         setItems((prev) => (append ? [...prev, ...results] : results));
         setTotal(data.total_records || 0);
@@ -198,64 +217,136 @@ export default function ListScreen() {
   }, [page, hasMore, loadingMore, loading, load]);
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50" edges={['top']}>
-      {/* Header */}
-      <View className="flex-row items-center px-4 py-3 bg-white border-b border-gray-200">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <ArrowLeft size={22} color="#374151" />
-        </TouchableOpacity>
-        <View className="ml-3 flex-1">
-          <Text className="text-lg font-semibold text-gray-900">
-            {config.title}
-          </Text>
-          {!loading && (
-            <Text className="text-xs text-gray-500">{total} stories</Text>
-          )}
-        </View>
-      </View>
+    <View className="flex-1" style={{ backgroundColor: config.bg }}>
+      <StatusBar barStyle="light-content" backgroundColor={config.bg} />
 
-      {loading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#f97316" />
-        </View>
-      ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(item) => item.id.toString()}
-          renderItem={({ item }) => <StoryCard item={item} />}
-          contentContainerStyle={{ paddingVertical: 12, paddingBottom: 40 }}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor="#f97316"
-            />
-          }
-          onEndReached={onEndReached}
-          onEndReachedThreshold={0.3}
-          ListEmptyComponent={
-            <View className="items-center justify-center py-20 px-6">
-              <AlertCircle size={48} color="#d1d5db" />
-              <Text className="text-gray-500 text-base font-medium mt-3">
-                No stories
+      <SafeAreaView edges={['top']} className="flex-1" style={{ backgroundColor: config.bg }}>
+        {/* ═══ SLIM HEADER ═══ */}
+        <View
+          style={{
+            backgroundColor: config.bg,
+            paddingHorizontal: 16,
+            paddingTop: 6,
+            paddingBottom: 14,
+            overflow: 'hidden',
+          }}
+        >
+          <View
+            style={{
+              position: 'absolute',
+              top: -60,
+              right: -50,
+              width: 180,
+              height: 180,
+              borderRadius: 90,
+              backgroundColor: config.accent,
+              opacity: 0.5,
+            }}
+          />
+
+          <View className="flex-row items-center">
+            <TouchableOpacity
+              onPress={() => router.back()}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 18,
+                backgroundColor: 'rgba(255,255,255,0.2)',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <ArrowLeft size={18} color="#fff" />
+            </TouchableOpacity>
+
+            <View className="ml-3 flex-1">
+              <Text className="text-white font-black" style={{ fontSize: 18 }}>
+                {config.title}
               </Text>
-              <Text className="text-gray-400 text-sm mt-1 text-center">
-                Stories you create will appear here
+              <Text className="text-white/80 text-[11px]">
+                {total} {total === 1 ? 'story' : 'stories'}
               </Text>
             </View>
-          }
-          ListFooterComponent={
-            loadingMore ? (
-              <View className="py-4">
-                <ActivityIndicator size="small" color="#f97316" />
-              </View>
-            ) : null
-          }
-        />
-      )}
-    </SafeAreaView>
+
+            <View
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 18,
+                backgroundColor: 'rgba(255,255,255,0.25)',
+                borderWidth: 1,
+                borderColor: 'rgba(255,255,255,0.3)',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <config.Icon size={16} color="#fff" />
+            </View>
+          </View>
+        </View>
+
+        {/* White curved content */}
+        <View
+          className="flex-1"
+          style={{
+            backgroundColor: '#fafafa',
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
+            marginTop: -8,
+            paddingTop: 14,
+          }}
+        >
+          {loading ? (
+            <View className="flex-1 items-center justify-center">
+              <ActivityIndicator size="large" color={config.bg} />
+            </View>
+          ) : (
+            <FlatList
+              data={items}
+              keyExtractor={(item) => item.id.toString()}
+              renderItem={({ item }) => <GlassCard item={item} />}
+              contentContainerStyle={{ paddingBottom: 40 }}
+              refreshControl={
+                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={config.bg} />
+              }
+              onEndReached={onEndReached}
+              onEndReachedThreshold={0.3}
+              showsVerticalScrollIndicator={false}
+              ListEmptyComponent={
+                <View className="items-center justify-center mt-12 px-6">
+                  <View
+                    style={{
+                      width: 80,
+                      height: 80,
+                      borderRadius: 22,
+                      backgroundColor: config.bg + '15',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      marginBottom: 16,
+                    }}
+                  >
+                    <Inbox size={32} color={config.bg} />
+                  </View>
+                  <Text className="font-black text-gray-900" style={{ fontSize: 18 }}>
+                    All caught up
+                  </Text>
+                  <Text className="text-gray-500 text-sm mt-1 text-center">
+                    No stories here yet
+                  </Text>
+                </View>
+              }
+              ListFooterComponent={
+                loadingMore ? (
+                  <View className="py-4">
+                    <ActivityIndicator size="small" color={config.bg} />
+                  </View>
+                ) : null
+              }
+            />
+          )}
+        </View>
+      </SafeAreaView>
+    </View>
   );
 }

@@ -5,26 +5,26 @@ import {
   ScrollView,
   TouchableOpacity,
   RefreshControl,
+  StatusBar,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import {
+  ChevronRight,
+  Plus,
+  Bell,
   PenTool,
   Send,
   Clock,
   RotateCcw,
   AlertTriangle,
   CheckCircle2,
-  Plus,
-  User as UserIcon,
-  LogOut,
-  BarChart3,
   Sparkles,
-  Inbox,
+  TrendingUp,
+  ArrowUpRight,
 } from 'lucide-react-native';
 import useAuth from '@/hooks/useAuth';
 import { useCount } from '@/context/CountContext';
-import { showConfirmation } from '@/utils/alert';
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -34,7 +34,7 @@ const greeting = () => {
 };
 
 export default function Dashboard() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { counts, refreshCounts } = useCount();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -48,391 +48,422 @@ export default function Dashboard() {
     setRefreshing(false);
   }, [refreshCounts]);
 
-  const handleLogout = () => {
-    showConfirmation('Logout', 'Are you sure you want to log out?', async () => {
-      await logout();
-      router.replace('/(auth)/login');
-    });
-  };
-
   const firstName = (user?.name || 'Stringer').split(' ')[0];
-  const returnedTotal = counts.inputToStringer + counts.outputToStringer;
+  const totalAll = Object.values(counts).reduce((a, b) => a + b, 0);
   const inProgress = counts.draft + counts.waitList + counts.waitingInOutput;
+  const returnedTotal = counts.inputToStringer + counts.outputToStringer;
+  const successRate =
+    totalAll > 0 ? Math.round((counts.published / totalAll) * 100) : 0;
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50" edges={['top']}>
-      <ScrollView
-        contentContainerStyle={{ paddingBottom: 40 }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor="#f97316"
-          />
-        }
-      >
-        {/* Top bar */}
-        <View className="flex-row items-center justify-between px-5 pt-3 pb-1">
-          <View className="flex-row items-center">
-            <View
-              className="w-10 h-10 rounded-full items-center justify-center"
-              style={{ backgroundColor: '#fed7aa' }}
-            >
-              <Text className="text-orange-700 font-bold text-base">
-                {firstName.charAt(0).toUpperCase()}
-              </Text>
-            </View>
-            <View className="ml-2.5">
-              <Text className="text-[10px] text-gray-500 uppercase tracking-wider">
-                {greeting()}
-              </Text>
-              <Text className="text-base font-bold text-gray-900 -mt-0.5">
-                {firstName}
-              </Text>
-            </View>
-          </View>
+    <View className="flex-1" style={{ backgroundColor: '#f97316' }}>
+      <StatusBar barStyle="light-content" backgroundColor="#f97316" />
 
-          <View className="flex-row gap-2">
-            <TouchableOpacity
-              onPress={() => router.push('/profile')}
-              className="w-10 h-10 rounded-full bg-white items-center justify-center border border-gray-200"
-            >
-              <UserIcon size={17} color="#374151" />
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={handleLogout}
-              className="w-10 h-10 rounded-full bg-white items-center justify-center border border-gray-200"
-            >
-              <LogOut size={17} color="#dc2626" />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Hero — featured action card */}
-        <View className="px-4 mt-5">
-          <TouchableOpacity
-            onPress={() => router.push('/stories/create' as any)}
-            activeOpacity={0.9}
-            className="rounded-3xl overflow-hidden"
+      <SafeAreaView edges={['top']} className="flex-1" style={{ backgroundColor: '#f97316' }}>
+        <ScrollView
+          className="flex-1"
+          style={{ backgroundColor: '#fafafa' }}
+          contentContainerStyle={{ paddingBottom: 80 }}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#fff" />
+          }
+        >
+          {/* ═══ SLIM GRADIENT HEADER ═══ */}
+          <View
             style={{
-              shadowColor: '#f97316',
-              shadowOffset: { width: 0, height: 8 },
-              shadowOpacity: 0.3,
-              shadowRadius: 16,
-              elevation: 10,
+              paddingHorizontal: 16,
+              paddingTop: 6,
+              paddingBottom: 50,
+              backgroundColor: '#f97316',
+              position: 'relative',
+              overflow: 'hidden',
             }}
           >
             <View
-              className="p-6"
-              style={{ backgroundColor: '#f97316' }}
-            >
-              {/* Decorative circles */}
-              <View
-                style={{
-                  position: 'absolute',
-                  top: -50,
-                  right: -50,
-                  width: 180,
-                  height: 180,
-                  borderRadius: 90,
-                  backgroundColor: 'rgba(255,255,255,0.08)',
-                }}
-              />
-              <View
-                style={{
-                  position: 'absolute',
-                  bottom: -30,
-                  right: 60,
-                  width: 100,
-                  height: 100,
-                  borderRadius: 50,
-                  backgroundColor: 'rgba(255,255,255,0.05)',
-                }}
-              />
-
-              <View className="flex-row items-center mb-1">
-                <Sparkles size={14} color="#fff" />
-                <Text className="text-white/90 text-[10px] ml-1.5 font-bold uppercase tracking-widest">
-                  Quick Action
-                </Text>
-              </View>
-
-              <Text className="text-white text-2xl font-bold mt-2 leading-7">
-                Capture a{'\n'}new story
-              </Text>
-              <Text className="text-orange-50 text-xs mt-2 mb-4">
-                Photos, videos, or written reports
-              </Text>
-
-              <View className="flex-row items-center bg-white/20 self-start rounded-full px-4 py-2.5">
-                <Plus size={14} color="#fff" />
-                <Text className="text-white font-bold text-xs ml-1.5">
-                  Start writing
-                </Text>
-              </View>
-            </View>
-          </TouchableOpacity>
-        </View>
-
-        {/* Action needed banner — only shows if returned stories */}
-        {returnedTotal > 0 && (
-          <View className="px-4 mt-4">
-            <TouchableOpacity
-              onPress={() =>
-                router.push(
-                  counts.inputToStringer > 0
-                    ? '/lists/input-to-stringer'
-                    : ('/lists/output-to-stringer' as any)
-                )
-              }
-              activeOpacity={0.85}
-              className="flex-row items-center bg-amber-50 rounded-2xl p-4 border border-amber-200"
-            >
-              <View className="w-10 h-10 rounded-full bg-amber-500 items-center justify-center">
-                <AlertTriangle size={18} color="#fff" />
-              </View>
-              <View className="ml-3 flex-1">
-                <Text className="text-sm font-bold text-amber-900">
-                  {returnedTotal} {returnedTotal === 1 ? 'story needs' : 'stories need'} review
-                </Text>
-                <Text className="text-[11px] text-amber-700 mt-0.5">
-                  Editor sent them back for changes
-                </Text>
-              </View>
-              <View className="w-7 h-7 rounded-full bg-amber-500 items-center justify-center">
-                <Text className="text-white text-xs font-bold">{returnedTotal}</Text>
-              </View>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {/* Status circles row — visual not a list */}
-        <View className="px-4 mt-5">
-          <Text className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3 px-1">
-            At a glance
-          </Text>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 10, paddingRight: 4 }}
-          >
-            <StatusCircle
-              label="Draft"
-              count={counts.draft}
-              color="#6b7280"
-              ringColor="#e5e7eb"
-              Icon={PenTool}
-              onPress={() => router.push('/lists/draft' as any)}
+              style={{
+                position: 'absolute',
+                top: -60,
+                right: -50,
+                width: 200,
+                height: 200,
+                borderRadius: 100,
+                backgroundColor: '#fb7185',
+                opacity: 0.5,
+              }}
             />
-            <StatusCircle
-              label="Submitted"
-              count={counts.waitList}
-              color="#eab308"
-              ringColor="#fef9c3"
-              Icon={Send}
-              onPress={() => router.push('/lists/waitlist' as any)}
-            />
-            <StatusCircle
-              label="In Output"
-              count={counts.waitingInOutput}
-              color="#06b6d4"
-              ringColor="#cffafe"
-              Icon={Clock}
-              onPress={() => router.push('/lists/waiting-output' as any)}
-            />
-            <StatusCircle
-              label="From Input"
-              count={counts.inputToStringer}
-              color="#3b82f6"
-              ringColor="#dbeafe"
-              Icon={RotateCcw}
-              onPress={() => router.push('/lists/input-to-stringer' as any)}
-            />
-            <StatusCircle
-              label="From Output"
-              count={counts.outputToStringer}
-              color="#8b5cf6"
-              ringColor="#ede9fe"
-              Icon={RotateCcw}
-              onPress={() => router.push('/lists/output-to-stringer' as any)}
-            />
-            <StatusCircle
-              label="Rejected"
-              count={counts.rejected}
-              color="#dc2626"
-              ringColor="#fee2e2"
-              Icon={AlertTriangle}
-              onPress={() => router.push('/lists/rejected' as any)}
-            />
-            <StatusCircle
-              label="Published"
-              count={counts.published}
-              color="#16a34a"
-              ringColor="#dcfce7"
-              Icon={CheckCircle2}
-              onPress={() => router.push('/lists/published' as any)}
-            />
-          </ScrollView>
-        </View>
-
-        {/* Two split feature cards */}
-        <View className="px-4 mt-6 flex-row gap-3">
-          {/* Inbox card */}
-          <TouchableOpacity
-            onPress={() => router.push('/lists/draft' as any)}
-            activeOpacity={0.85}
-            className="flex-1 rounded-2xl overflow-hidden"
-            style={{
-              shadowColor: '#000',
-              shadowOffset: { width: 0, height: 3 },
-              shadowOpacity: 0.06,
-              shadowRadius: 8,
-              elevation: 3,
-            }}
-          >
-            <View className="bg-white p-4 h-36 justify-between">
-              <View
-                className="w-10 h-10 rounded-xl items-center justify-center"
-                style={{ backgroundColor: '#dbeafe' }}
-              >
-                <Inbox size={18} color="#3b82f6" />
-              </View>
-              <View>
-                <Text className="text-2xl font-bold text-gray-900">
-                  {inProgress}
-                </Text>
-                <Text className="text-xs text-gray-500 mt-0.5">
-                  In progress
-                </Text>
-                <Text className="text-[10px] text-blue-600 font-semibold mt-1">
-                  View pipeline →
-                </Text>
-              </View>
-            </View>
-          </TouchableOpacity>
-
-          {/* Report card */}
-          <TouchableOpacity
-            onPress={() => router.push('/report' as any)}
-            activeOpacity={0.85}
-            className="flex-1 rounded-2xl overflow-hidden"
-            style={{
-              shadowColor: '#1e293b',
-              shadowOffset: { width: 0, height: 3 },
-              shadowOpacity: 0.15,
-              shadowRadius: 8,
-              elevation: 4,
-            }}
-          >
             <View
-              className="p-4 h-36 justify-between"
-              style={{ backgroundColor: '#1e293b' }}
-            >
-              <View
-                className="w-10 h-10 rounded-xl items-center justify-center"
-                style={{ backgroundColor: 'rgba(251, 191, 36, 0.2)' }}
-              >
-                <BarChart3 size={18} color="#fbbf24" />
-              </View>
-              <View>
-                <View className="flex-row items-center">
-                  <Text className="text-base font-bold text-white">
-                    My Report
+              style={{
+                position: 'absolute',
+                top: 40,
+                left: -40,
+                width: 160,
+                height: 160,
+                borderRadius: 80,
+                backgroundColor: '#dc2626',
+                opacity: 0.3,
+              }}
+            />
+
+            {/* Compact top bar */}
+            <View className="flex-row items-center justify-between">
+              <View className="flex-row items-center flex-1">
+                <View
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 18,
+                    backgroundColor: 'rgba(255,255,255,0.25)',
+                    borderWidth: 1.5,
+                    borderColor: 'rgba(255,255,255,0.4)',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text className="text-white text-sm font-black">
+                    {firstName.charAt(0).toUpperCase()}
                   </Text>
+                </View>
+                <View className="ml-2.5">
+                  <Text className="text-white/80 text-[10px]">{greeting()}</Text>
+                  <Text className="text-white text-sm font-black -mt-0.5">{firstName}</Text>
+                </View>
+              </View>
+
+              <TouchableOpacity
+                onPress={() =>
+                  router.push(
+                    counts.inputToStringer > 0
+                      ? '/lists/input-to-stringer'
+                      : ('/lists/output-to-stringer' as any)
+                  )
+                }
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 18,
+                  backgroundColor: 'rgba(255,255,255,0.2)',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Bell size={16} color="#fff" />
+                {returnedTotal > 0 && (
                   <View
-                    className="ml-1.5 px-1 py-0.5 rounded"
-                    style={{ backgroundColor: 'rgba(251, 191, 36, 0.25)' }}
+                    className="absolute -top-1 -right-1 rounded-full items-center justify-center"
+                    style={{
+                      minWidth: 16,
+                      height: 16,
+                      paddingHorizontal: 4,
+                      backgroundColor: '#fff',
+                    }}
                   >
-                    <Text
-                      className="text-[8px] font-bold tracking-wider"
-                      style={{ color: '#fcd34d' }}
-                    >
-                      NEW
+                    <Text className="text-[9px] font-black" style={{ color: '#dc2626' }}>
+                      {returnedTotal}
                     </Text>
                   </View>
-                </View>
-                <Text className="text-[10px] text-gray-400 mt-0.5">
-                  Earnings & stats
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* ─── Hero stat card (overlaps slim header) ─── */}
+          <View style={{ marginTop: -35, paddingHorizontal: 16 }}>
+            <View
+              style={{
+                padding: 18,
+                borderRadius: 20,
+                backgroundColor: '#fff',
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: 0.08,
+                shadowRadius: 12,
+                elevation: 4,
+              }}
+            >
+              <View className="flex-row items-center justify-between mb-2">
+                <Text className="text-[10px] tracking-widest uppercase font-bold text-gray-400">
+                  Pipeline overview
                 </Text>
-                <Text
-                  className="text-[10px] font-semibold mt-1"
-                  style={{ color: '#fcd34d' }}
+                <View
+                  className="flex-row items-center px-2 py-0.5 rounded-full"
+                  style={{ backgroundColor: '#dcfce7' }}
                 >
-                  See details →
-                </Text>
+                  <TrendingUp size={10} color="#16a34a" strokeWidth={3} />
+                  <Text className="text-[10px] font-black ml-1" style={{ color: '#16a34a' }}>
+                    {successRate}%
+                  </Text>
+                </View>
+              </View>
+
+              <View className="flex-row items-end justify-between">
+                <View>
+                  <Text className="font-black tracking-tighter text-gray-900" style={{ fontSize: 44, lineHeight: 48 }}>
+                    {counts.published}
+                  </Text>
+                  <Text className="text-gray-500 text-xs mt-0.5">
+                    Published of {totalAll}
+                  </Text>
+                </View>
+                <View className="items-end">
+                  <Text className="font-black text-gray-900 text-2xl">{inProgress}</Text>
+                  <Text className="text-gray-500 text-[10px]">In progress</Text>
+                </View>
               </View>
             </View>
-          </TouchableOpacity>
-        </View>
+          </View>
 
-        {/* Footer hint */}
-        <View className="items-center mt-8">
-          <Text className="text-[9px] text-gray-400 tracking-wider">
-            ↓ Pull down to refresh ↓
-          </Text>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+          {/* ─── Quick Start Card ─── */}
+          <View style={{ paddingHorizontal: 16, marginTop: 12 }}>
+            <TouchableOpacity
+              onPress={() => router.push('/stories/create' as any)}
+              activeOpacity={0.9}
+              style={{
+                borderRadius: 18,
+                overflow: 'hidden',
+                shadowColor: '#dc2626',
+                shadowOffset: { width: 0, height: 6 },
+                shadowOpacity: 0.25,
+                shadowRadius: 14,
+                elevation: 8,
+                backgroundColor: '#dc2626',
+              }}
+            >
+              <View
+                style={{
+                  position: 'absolute',
+                  top: -30,
+                  right: -10,
+                  width: 160,
+                  height: 160,
+                  borderRadius: 80,
+                  backgroundColor: '#f97316',
+                  opacity: 0.7,
+                }}
+              />
+              <View
+                style={{
+                  position: 'absolute',
+                  bottom: -40,
+                  left: -20,
+                  width: 140,
+                  height: 140,
+                  borderRadius: 70,
+                  backgroundColor: '#ec4899',
+                  opacity: 0.5,
+                }}
+              />
+
+              <View className="flex-row items-center p-4">
+                <View
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 12,
+                    backgroundColor: 'rgba(255,255,255,0.25)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(255,255,255,0.3)',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Sparkles size={20} color="#fff" />
+                </View>
+                <View className="flex-1 ml-3">
+                  <Text className="text-white/90 text-[10px] font-bold tracking-widest uppercase">
+                    Quick Start
+                  </Text>
+                  <Text className="text-white text-base font-black mt-0.5">
+                    Capture a story
+                  </Text>
+                </View>
+                <ArrowUpRight size={20} color="#fff" strokeWidth={2.5} />
+              </View>
+            </TouchableOpacity>
+          </View>
+
+          {/* ─── Section Label ─── */}
+          <View className="px-5 mt-5 mb-3 flex-row items-center justify-between">
+            <Text className="font-black tracking-tight text-gray-900" style={{ fontSize: 18 }}>
+              Status
+            </Text>
+            <Text className="text-gray-400 text-xs font-semibold">{totalAll} total</Text>
+          </View>
+
+          {/* ─── 3-column grid ─── */}
+          <View className="px-4">
+            <View className="flex-row" style={{ gap: 10, marginBottom: 10 }}>
+              <GridTile Icon={PenTool} label="Drafts" value={counts.draft} bg="#737373" onPress={() => router.push('/lists/draft' as any)} />
+              <GridTile Icon={Send} label="Submitted" value={counts.waitList} bg="#ca8a04" onPress={() => router.push('/lists/waitlist' as any)} />
+              <GridTile Icon={CheckCircle2} label="Published" value={counts.published} bg="#16a34a" onPress={() => router.push('/lists/published' as any)} />
+            </View>
+
+            <View className="flex-row" style={{ gap: 10, marginBottom: 10 }}>
+              <GridTile Icon={Clock} label="In review" value={counts.waitingInOutput} bg="#0891b2" onPress={() => router.push('/lists/waiting-output' as any)} />
+              <GridTile Icon={RotateCcw} label="From input" value={counts.inputToStringer} bg="#2563eb" highlight={counts.inputToStringer > 0} onPress={() => router.push('/lists/input-to-stringer' as any)} />
+              <GridTile Icon={RotateCcw} label="From output" value={counts.outputToStringer} bg="#7c3aed" highlight={counts.outputToStringer > 0} onPress={() => router.push('/lists/output-to-stringer' as any)} />
+            </View>
+
+            <TouchableOpacity
+              onPress={() => router.push('/lists/rejected' as any)}
+              activeOpacity={0.85}
+              style={{
+                backgroundColor: '#dc2626',
+                borderRadius: 18,
+                padding: 14,
+                flexDirection: 'row',
+                alignItems: 'center',
+                overflow: 'hidden',
+                marginBottom: 10,
+              }}
+            >
+              <View
+                style={{
+                  position: 'absolute',
+                  top: -30,
+                  right: -30,
+                  width: 120,
+                  height: 120,
+                  borderRadius: 60,
+                  backgroundColor: '#fff',
+                  opacity: 0.08,
+                }}
+              />
+              <View
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 12,
+                  backgroundColor: 'rgba(255,255,255,0.25)',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginRight: 12,
+                }}
+              >
+                <AlertTriangle size={18} color="#fff" />
+              </View>
+              <View className="flex-1">
+                <Text className="text-white/80 text-[10px] uppercase tracking-widest font-bold">
+                  Rejected
+                </Text>
+                <Text className="text-white font-black text-xl">
+                  {counts.rejected}{' '}
+                  <Text className="text-white/70 text-sm font-normal">
+                    {counts.rejected === 1 ? 'story' : 'stories'}
+                  </Text>
+                </Text>
+              </View>
+              <ChevronRight size={20} color="rgba(255,255,255,0.7)" />
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+
+        {/* Floating FAB */}
+        <TouchableOpacity
+          onPress={() => router.push('/stories/create' as any)}
+          activeOpacity={0.85}
+          style={{
+            position: 'absolute',
+            bottom: 24,
+            right: 20,
+            width: 56,
+            height: 56,
+            borderRadius: 28,
+            backgroundColor: '#f97316',
+            alignItems: 'center',
+            justifyContent: 'center',
+            shadowColor: '#f97316',
+            shadowOffset: { width: 0, height: 6 },
+            shadowOpacity: 0.4,
+            shadowRadius: 14,
+            elevation: 10,
+            overflow: 'hidden',
+          }}
+        >
+          <View
+            style={{
+              position: 'absolute',
+              top: -8,
+              right: -8,
+              width: 40,
+              height: 40,
+              borderRadius: 20,
+              backgroundColor: '#ec4899',
+              opacity: 0.6,
+            }}
+          />
+          <Plus size={26} color="#fff" strokeWidth={3} />
+        </TouchableOpacity>
+      </SafeAreaView>
+    </View>
   );
 }
 
-function StatusCircle({
-  label,
-  count,
-  color,
-  ringColor,
+function GridTile({
   Icon,
+  label,
+  value,
+  bg,
+  highlight,
   onPress,
 }: {
-  label: string;
-  count: number;
-  color: string;
-  ringColor: string;
   Icon: any;
+  label: string;
+  value: number;
+  bg: string;
+  highlight?: boolean;
   onPress: () => void;
 }) {
-  const hasCount = count > 0;
   return (
     <TouchableOpacity
       onPress={onPress}
-      activeOpacity={0.7}
-      className="items-center"
-      style={{ width: 78 }}
+      activeOpacity={0.85}
+      style={{
+        flex: 1,
+        backgroundColor: bg,
+        borderRadius: 18,
+        padding: 12,
+        height: 110,
+        justifyContent: 'space-between',
+        overflow: 'hidden',
+      }}
     >
       <View
-        className="rounded-full items-center justify-center mb-1.5"
         style={{
-          width: 64,
-          height: 64,
+          position: 'absolute',
+          top: -16,
+          right: -16,
+          width: 70,
+          height: 70,
+          borderRadius: 35,
           backgroundColor: '#fff',
-          borderWidth: 3,
-          borderColor: hasCount ? color : ringColor,
+          opacity: 0.1,
+        }}
+      />
+      <View
+        style={{
+          width: 30,
+          height: 30,
+          borderRadius: 9,
+          backgroundColor: 'rgba(255,255,255,0.25)',
+          alignItems: 'center',
+          justifyContent: 'center',
         }}
       >
-        <Icon size={20} color={hasCount ? color : '#9ca3af'} />
-        {hasCount && (
+        <Icon size={15} color="#fff" />
+      </View>
+      <View>
+        <Text className="text-white font-black" style={{ fontSize: 22, lineHeight: 24 }}>
+          {value}
+        </Text>
+        <Text className="text-white/80 text-[10px] font-semibold mt-0.5">{label}</Text>
+        {highlight && (
           <View
-            className="absolute -top-1 -right-1 rounded-full items-center justify-center"
-            style={{
-              minWidth: 22,
-              height: 22,
-              paddingHorizontal: 5,
-              backgroundColor: color,
-              borderWidth: 2,
-              borderColor: '#fff',
-            }}
-          >
-            <Text className="text-white text-[10px] font-bold">{count}</Text>
-          </View>
+            className="absolute -top-1 -right-1 rounded-full"
+            style={{ width: 8, height: 8, backgroundColor: '#fff' }}
+          />
         )}
       </View>
-      <Text
-        className="text-[10px] text-center font-medium text-gray-700"
-        numberOfLines={1}
-      >
-        {label}
-      </Text>
     </TouchableOpacity>
   );
 }

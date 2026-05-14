@@ -9,6 +9,9 @@ export default function Splash() {
   const slideUp = useRef(new Animated.Value(20)).current;
   const { isLoading, isAuthenticated } = useAuth();
 
+  // Prevents the redirect from firing more than once
+  const hasNavigated = useRef(false);
+
   useEffect(() => {
     Animated.parallel([
       Animated.timing(fade, {
@@ -34,17 +37,21 @@ export default function Splash() {
   }, []);
 
   useEffect(() => {
-    if (!isLoading) {
-      const timer = setTimeout(() => {
-        router.replace(isAuthenticated ? '/(app)/dashboard' : '/(auth)/login');
-      }, 1800);
-      return () => clearTimeout(timer);
-    }
+    // Don't run again after first navigation
+    if (hasNavigated.current) return;
+    if (isLoading) return;
+
+    hasNavigated.current = true;
+
+    const timer = setTimeout(() => {
+      router.replace(isAuthenticated ? '/(app)/dashboard' : '/(auth)/login');
+    }, 1800);
+
+    return () => clearTimeout(timer);
   }, [isLoading, isAuthenticated]);
 
   return (
     <View className="flex-1 bg-white items-center justify-center">
-      {/* Background accent circles */}
       <View className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-orange-100 opacity-50" />
       <View className="absolute -bottom-32 -left-20 w-96 h-96 rounded-full bg-orange-50 opacity-60" />
 
@@ -55,7 +62,6 @@ export default function Splash() {
         }}
         className="items-center"
       >
-        {/* Logo mark */}
         <View
           className="w-24 h-24 rounded-3xl bg-orange-500 items-center justify-center mb-6"
           style={{
@@ -85,7 +91,6 @@ export default function Splash() {
         </Text>
       </Animated.View>
 
-      {/* Tagline at bottom */}
       <View className="absolute bottom-12 items-center">
         <View className="w-8 h-0.5 bg-orange-500 rounded-full mb-3" />
         <Text className="text-xs text-gray-400 tracking-wider uppercase">

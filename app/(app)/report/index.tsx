@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   Modal,
   Platform,
+  StatusBar,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -21,12 +22,9 @@ import {
   Clock,
   X,
   IndianRupee,
+  Sparkles,
 } from 'lucide-react-native';
-import {
-  reportService,
-  MyReportItem,
-  MonthlyEarning,
-} from '@/services/reportService';
+import { reportService, MyReportItem, MonthlyEarning } from '@/services/reportService';
 import useAuth from '@/hooks/useAuth';
 import { formatDate } from '@/utils/dateFormat';
 
@@ -78,15 +76,12 @@ const getRange = (preset: string): { from: string; to: string } | null => {
 
 export default function MyReport() {
   const { user } = useAuth();
-
   const [presetKey, setPresetKey] = useState('30d');
   const [showPicker, setShowPicker] = useState(false);
-
   const [items, setItems] = useState<MyReportItem[]>([]);
   const [byStatus, setByStatus] = useState<Record<string, number>>({});
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-
   const [monthly, setMonthly] = useState<MonthlyEarning[]>([]);
   const [loadingMonthly, setLoadingMonthly] = useState(true);
 
@@ -119,13 +114,8 @@ export default function MyReport() {
     }
   };
 
-  useEffect(() => {
-    load();
-  }, [presetKey]);
-
-  useEffect(() => {
-    loadMonthly();
-  }, [user?.user_id]);
+  useEffect(() => { load(); }, [presetKey]);
+  useEffect(() => { loadMonthly(); }, [user?.user_id]);
 
   const publishedCount = byStatus['Published'] || 0;
   const rejectedCount = byStatus['Rejected'] || 0;
@@ -134,406 +124,495 @@ export default function MyReport() {
     (byStatus['Waiting in Input'] || 0) +
     (byStatus['Waiting in Output'] || 0);
   const publishRate = total > 0 ? Math.round((publishedCount / total) * 100) : 0;
-
   const totalEarnings = monthly.reduce((sum, m) => sum + m.totalPrice, 0);
   const maxMonthlyPrice = Math.max(...monthly.map((m) => m.totalPrice), 1);
   const currentMonth = monthly[monthly.length - 1];
 
+  const HEADER_BG = '#7c3aed';
+  const HEADER_ACCENT = '#ec4899';
+
   return (
-    <SafeAreaView className="flex-1 bg-gray-50" edges={['top']}>
-      {/* Header */}
-      <View className="flex-row items-center px-4 py-3 bg-white border-b border-gray-100">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <ArrowLeft size={22} color="#374151" />
-        </TouchableOpacity>
-        <Text className="ml-3 text-lg font-bold text-gray-900 flex-1">
-          My Performance
-        </Text>
-      </View>
+    <View className="flex-1" style={{ backgroundColor: HEADER_BG }}>
+      <StatusBar barStyle="light-content" backgroundColor={HEADER_BG} />
 
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-        {/* Date range chip */}
-        <TouchableOpacity
-          onPress={() => setShowPicker(true)}
-          className="flex-row items-center justify-between bg-white rounded-2xl px-4 py-3 mb-4 border border-gray-100"
+      <SafeAreaView edges={['top']} className="flex-1" style={{ backgroundColor: HEADER_BG }}>
+        <ScrollView
+          className="flex-1"
+          style={{ backgroundColor: '#fafafa' }}
+          contentContainerStyle={{ paddingBottom: 40 }}
+          showsVerticalScrollIndicator={false}
         >
-          <View className="flex-row items-center">
-            <View className="w-9 h-9 rounded-xl bg-orange-100 items-center justify-center">
-              <Calendar size={16} color="#f97316" />
-            </View>
-            <View className="ml-3">
-              <Text className="text-[10px] text-gray-500 uppercase tracking-wider">
-                Period
-              </Text>
-              <Text className="text-sm font-semibold text-gray-900">
-                {activePreset.label}
-              </Text>
-            </View>
-          </View>
-          <ChevronRight size={18} color="#9ca3af" />
-        </TouchableOpacity>
-
-        {loading ? (
-          <View className="py-20 items-center">
-            <ActivityIndicator size="large" color="#f97316" />
-          </View>
-        ) : (
-          <>
-            {/* Hero stat — Publish Rate */}
+          {/* ═══ SLIM HEADER ═══ */}
+          <View
+            style={{
+              backgroundColor: HEADER_BG,
+              paddingHorizontal: 16,
+              paddingTop: 6,
+              paddingBottom: 14,
+              overflow: 'hidden',
+            }}
+          >
             <View
-              className="rounded-3xl p-6 mb-4"
-              style={{ backgroundColor: '#1f2937' }}
+              style={{
+                position: 'absolute',
+                top: -60,
+                right: -50,
+                width: 180,
+                height: 180,
+                borderRadius: 90,
+                backgroundColor: HEADER_ACCENT,
+                opacity: 0.5,
+              }}
+            />
+
+            <View className="flex-row items-center">
+              <TouchableOpacity
+                onPress={() => router.back()}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 18,
+                  backgroundColor: 'rgba(255,255,255,0.2)',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <ArrowLeft size={18} color="#fff" />
+              </TouchableOpacity>
+
+              <View className="ml-3 flex-1">
+                <Text className="text-white font-black" style={{ fontSize: 18 }}>
+                  My Report
+                </Text>
+                <Text className="text-white/80 text-[11px]">Performance & Earnings</Text>
+              </View>
+
+              <View
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 18,
+                  backgroundColor: 'rgba(255,255,255,0.25)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(255,255,255,0.3)',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <TrendingUp size={16} color="#fff" />
+              </View>
+            </View>
+          </View>
+
+          {/* White curved content */}
+          <View
+            style={{
+              backgroundColor: '#fafafa',
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
+              marginTop: -8,
+              paddingTop: 14,
+              paddingHorizontal: 16,
+            }}
+          >
+            {/* Period chip */}
+            <TouchableOpacity
+              onPress={() => setShowPicker(true)}
+              style={{
+                padding: 12,
+                borderRadius: 16,
+                backgroundColor: '#fff',
+                flexDirection: 'row',
+                alignItems: 'center',
+                marginBottom: 12,
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.06,
+                shadowRadius: 8,
+                elevation: 2,
+              }}
             >
-              <View className="flex-row items-center mb-3">
-                <TrendingUp size={14} color="#fbbf24" />
-                <Text className="text-amber-300 text-[10px] ml-1.5 font-semibold uppercase tracking-wider">
-                  Publish rate
+              <View
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 12,
+                  backgroundColor: '#ede9fe',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginRight: 12,
+                }}
+              >
+                <Calendar size={16} color="#7c3aed" />
+              </View>
+              <View className="flex-1">
+                <Text className="text-[10px] text-gray-500 uppercase tracking-widest font-bold">
+                  Period
                 </Text>
+                <Text className="text-sm font-black text-gray-900">{activePreset.label}</Text>
               </View>
-              <View className="flex-row items-baseline">
-                <Text className="text-white text-5xl font-bold">
-                  {publishRate}
-                </Text>
-                <Text className="text-white/70 text-2xl ml-1">%</Text>
+              <ChevronRight size={18} color="#9ca3af" />
+            </TouchableOpacity>
+
+            {loading ? (
+              <View className="py-20 items-center">
+                <ActivityIndicator size="large" color={HEADER_BG} />
               </View>
-              <Text className="text-white/60 text-xs mt-2">
-                {publishedCount} of {total}{' '}
-                {total === 1 ? 'story' : 'stories'} published
-              </Text>
-            </View>
-
-            {/* Mini stats grid */}
-            <View className="flex-row gap-3 mb-4">
-              <MiniStat
-                Icon={FileText}
-                label="Total"
-                value={total}
-                color="#3b82f6"
-              />
-              <MiniStat
-                Icon={Clock}
-                label="In Progress"
-                value={inProgressCount}
-                color="#f59e0b"
-              />
-              <MiniStat
-                Icon={CheckCircle2}
-                label="Published"
-                value={publishedCount}
-                color="#16a34a"
-              />
-              <MiniStat
-                Icon={XCircle}
-                label="Rejected"
-                value={rejectedCount}
-                color="#dc2626"
-              />
-            </View>
-
-            {/* Monthly Earnings */}
-            <View className="bg-white rounded-2xl p-4 mb-4">
-              <View className="flex-row items-center justify-between mb-4">
-                <View className="flex-row items-center flex-1">
+            ) : (
+              <>
+                {/* Publish rate hero card */}
+                <View
+                  className="mb-3"
+                  style={{
+                    borderRadius: 18,
+                    backgroundColor: '#1f2937',
+                    padding: 18,
+                    overflow: 'hidden',
+                  }}
+                >
                   <View
-                    className="w-9 h-9 rounded-xl items-center justify-center mr-2.5"
-                    style={{ backgroundColor: '#fef3c7' }}
-                  >
-                    <IndianRupee size={16} color="#d97706" />
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
-                      Earnings · Last 6 months
-                    </Text>
-                    <Text className="text-2xl font-bold text-gray-900 mt-0.5">
-                      ₹{totalEarnings.toLocaleString('en-IN')}
-                    </Text>
-                  </View>
-                </View>
-                {currentMonth && currentMonth.totalPrice > 0 && (
-                  <View
-                    className="px-2 py-1 rounded-full"
-                    style={{ backgroundColor: '#dcfce7' }}
-                  >
-                    <Text className="text-[10px] font-bold text-green-700">
-                      +₹{currentMonth.totalPrice.toLocaleString('en-IN')} this mo.
+                    style={{
+                      position: 'absolute',
+                      top: -30,
+                      right: -30,
+                      width: 130,
+                      height: 130,
+                      borderRadius: 65,
+                      backgroundColor: '#fbbf24',
+                      opacity: 0.15,
+                    }}
+                  />
+                  <View className="flex-row items-center mb-2">
+                    <Sparkles size={12} color="#fbbf24" />
+                    <Text className="text-amber-300 text-[10px] ml-1.5 font-bold uppercase tracking-widest">
+                      Publish rate
                     </Text>
                   </View>
-                )}
-              </View>
-
-              {loadingMonthly ? (
-                <View className="py-6 items-center">
-                  <ActivityIndicator size="small" color="#f97316" />
-                </View>
-              ) : monthly.length === 0 ? (
-                <View className="py-6 items-center">
-                  <Text className="text-gray-400 text-xs">
-                    No earnings data yet
+                  <View className="flex-row items-baseline">
+                    <Text className="text-white font-black" style={{ fontSize: 48, lineHeight: 52 }}>
+                      {publishRate}
+                    </Text>
+                    <Text className="text-white/70 text-xl ml-1">%</Text>
+                  </View>
+                  <Text className="text-white/60 text-xs mt-1">
+                    {publishedCount} of {total} {total === 1 ? 'story' : 'stories'} published
                   </Text>
                 </View>
-              ) : (
-                <>
-                  {/* Bar chart */}
+
+                {/* 4-column mini stats */}
+                <View className="flex-row mb-3" style={{ gap: 8 }}>
+                  <MiniTile Icon={FileText} label="Total" value={total} bg="#3b82f6" />
+                  <MiniTile Icon={Clock} label="Active" value={inProgressCount} bg="#f59e0b" />
+                  <MiniTile Icon={CheckCircle2} label="Published" value={publishedCount} bg="#16a34a" />
+                  <MiniTile Icon={XCircle} label="Rejected" value={rejectedCount} bg="#dc2626" />
+                </View>
+
+                {/* Monthly Earnings */}
+                <View
+                  className="bg-white mb-3"
+                  style={{
+                    borderRadius: 18,
+                    padding: 14,
+                    shadowColor: '#000',
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.06,
+                    shadowRadius: 8,
+                    elevation: 2,
+                  }}
+                >
+                  <View className="flex-row items-center justify-between mb-3">
+                    <View className="flex-row items-center flex-1">
+                      <View
+                        style={{
+                          width: 36,
+                          height: 36,
+                          borderRadius: 12,
+                          backgroundColor: '#fef3c7',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          marginRight: 10,
+                        }}
+                      >
+                        <IndianRupee size={16} color="#d97706" />
+                      </View>
+                      <View className="flex-1">
+                        <Text className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">
+                          Earnings · 6 mo
+                        </Text>
+                        <Text className="text-xl font-black text-gray-900 mt-0.5">
+                          ₹{totalEarnings.toLocaleString('en-IN')}
+                        </Text>
+                      </View>
+                    </View>
+                    {currentMonth && currentMonth.totalPrice > 0 && (
+                      <View className="px-2 py-1 rounded-full" style={{ backgroundColor: '#dcfce7' }}>
+                        <Text className="text-[10px] font-black text-green-700">
+                          +₹{currentMonth.totalPrice.toLocaleString('en-IN')}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+
+                  {loadingMonthly ? (
+                    <View className="py-6 items-center">
+                      <ActivityIndicator size="small" color="#f97316" />
+                    </View>
+                  ) : monthly.length === 0 ? (
+                    <View className="py-6 items-center">
+                      <Text className="text-gray-400 text-xs">No earnings data yet</Text>
+                    </View>
+                  ) : (
+                    <>
+                      <View className="flex-row items-end justify-between mb-3 px-1" style={{ height: 90 }}>
+                        {monthly.map((m, idx) => {
+                          const heightPct = (m.totalPrice / maxMonthlyPrice) * 100;
+                          const isLast = idx === monthly.length - 1;
+                          return (
+                            <View key={m.month} className="flex-1 items-center mx-0.5">
+                              <View className="flex-1 w-full justify-end">
+                                <View
+                                  className="w-full"
+                                  style={{
+                                    height: `${Math.max(heightPct, m.totalPrice > 0 ? 8 : 2)}%`,
+                                    backgroundColor: isLast ? '#7c3aed' : '#e9d5ff',
+                                    borderTopLeftRadius: 6,
+                                    borderTopRightRadius: 6,
+                                  }}
+                                />
+                              </View>
+                              <Text
+                                className={`text-[9px] mt-1.5 ${isLast ? 'font-black' : 'font-medium'}`}
+                                style={{ color: isLast ? '#7c3aed' : '#9ca3af' }}
+                                numberOfLines={1}
+                              >
+                                {m.monthLabel.split(' ')[0]}
+                              </Text>
+                            </View>
+                          );
+                        })}
+                      </View>
+
+                      <View className="border-t border-gray-100 pt-2">
+                        {monthly.slice().reverse().map((m, idx, arr) => (
+                          <View
+                            key={m.month}
+                            className={`flex-row items-center justify-between py-2 ${
+                              idx !== arr.length - 1 ? 'border-b border-gray-50' : ''
+                            }`}
+                          >
+                            <View className="flex-1">
+                              <Text className="text-xs font-bold text-gray-800">{m.monthLabel}</Text>
+                              <Text className="text-[10px] text-gray-500 mt-0.5">
+                                {m.totalContent} {m.totalContent === 1 ? 'story' : 'stories'}
+                              </Text>
+                            </View>
+                            <Text
+                              className="text-sm font-black"
+                              style={{ color: m.totalPrice > 0 ? '#16a34a' : '#9ca3af' }}
+                            >
+                              ₹{m.totalPrice.toLocaleString('en-IN')}
+                            </Text>
+                          </View>
+                        ))}
+                      </View>
+                    </>
+                  )}
+                </View>
+
+                {/* Status breakdown */}
+                {Object.keys(byStatus).length > 0 && (
                   <View
-                    className="flex-row items-end justify-between mb-3 px-1"
-                    style={{ height: 110 }}
+                    className="bg-white mb-3"
+                    style={{
+                      borderRadius: 18,
+                      padding: 14,
+                      shadowColor: '#000',
+                      shadowOffset: { width: 0, height: 2 },
+                      shadowOpacity: 0.06,
+                      shadowRadius: 8,
+                      elevation: 2,
+                    }}
                   >
-                    {monthly.map((m, idx) => {
-                      const heightPct = (m.totalPrice / maxMonthlyPrice) * 100;
-                      const isLast = idx === monthly.length - 1;
+                    <Text className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3">
+                      Status Breakdown
+                    </Text>
+                    {Object.entries(byStatus).map(([status, count], idx, arr) => {
+                      const pct = total > 0 ? (count / total) * 100 : 0;
+                      const colors = STATUS_COLORS[status] || { bg: '#f3f4f6', text: '#6b7280' };
                       return (
-                        <View
-                          key={m.month}
-                          className="flex-1 items-center mx-0.5"
-                        >
-                          <View className="flex-1 w-full justify-end">
+                        <View key={status} className={idx !== arr.length - 1 ? 'mb-3' : ''}>
+                          <View className="flex-row justify-between mb-1.5">
+                            <Text className="text-xs font-bold text-gray-700">{status}</Text>
+                            <Text className="text-xs font-black text-gray-900">{count}</Text>
+                          </View>
+                          <View className="h-2 bg-gray-100 rounded-full overflow-hidden">
                             <View
-                              className="w-full rounded-t-md"
-                              style={{
-                                height: `${Math.max(heightPct, m.totalPrice > 0 ? 8 : 2)}%`,
-                                backgroundColor: isLast ? '#f97316' : '#fed7aa',
-                              }}
+                              className="h-full rounded-full"
+                              style={{ width: `${pct}%`, backgroundColor: colors.text }}
                             />
                           </View>
-                          <Text
-                            className={`text-[9px] mt-1.5 ${
-                              isLast
-                                ? 'text-orange-600 font-bold'
-                                : 'text-gray-500'
-                            }`}
-                            numberOfLines={1}
-                          >
-                            {m.monthLabel.split(' ')[0]}
-                          </Text>
                         </View>
                       );
                     })}
                   </View>
+                )}
 
-                  {/* Detail rows */}
-                  <View className="border-t border-gray-100 pt-2">
-                    {monthly
-                      .slice()
-                      .reverse()
-                      .map((m, idx, arr) => (
-                        <View
-                          key={m.month}
-                          className={`flex-row items-center justify-between py-2 ${
-                            idx !== arr.length - 1
-                              ? 'border-b border-gray-50'
-                              : ''
+                {/* Recent activity */}
+                <Text className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2 px-1">
+                  Recent Activity
+                </Text>
+                {items.length === 0 ? (
+                  <View className="bg-white items-center" style={{ borderRadius: 18, padding: 28 }}>
+                    <FileText size={28} color="#d1d5db" />
+                    <Text className="text-gray-400 text-sm mt-2">No stories in this period</Text>
+                  </View>
+                ) : (
+                  <View
+                    className="bg-white overflow-hidden"
+                    style={{
+                      borderRadius: 18,
+                      shadowColor: '#000',
+                      shadowOffset: { width: 0, height: 2 },
+                      shadowOpacity: 0.06,
+                      shadowRadius: 8,
+                      elevation: 2,
+                    }}
+                  >
+                    {items.slice(0, 10).map((item, idx) => {
+                      const colors = STATUS_COLORS[item.status_text] || { bg: '#f3f4f6', text: '#6b7280' };
+                      const max = Math.min(items.length, 10);
+                      return (
+                        <TouchableOpacity
+                          key={item.id}
+                          onPress={() => router.push(`/stories/${item.id}` as any)}
+                          activeOpacity={0.7}
+                          className={`flex-row items-center px-4 py-3 ${
+                            idx !== max - 1 ? 'border-b border-gray-100' : ''
                           }`}
                         >
                           <View className="flex-1">
-                            <Text className="text-xs font-semibold text-gray-800">
-                              {m.monthLabel}
+                            <Text className="text-sm font-black text-gray-900 mb-1" numberOfLines={1}>
+                              {item.headline}
                             </Text>
-                            <Text className="text-[10px] text-gray-500 mt-0.5">
-                              {m.totalContent}{' '}
-                              {m.totalContent === 1 ? 'story' : 'stories'}
-                            </Text>
+                            <View className="flex-row items-center">
+                              <View className="px-2 py-0.5 rounded-full mr-2" style={{ backgroundColor: colors.bg }}>
+                                <Text
+                                  className="text-[9px] font-black uppercase"
+                                  style={{ color: colors.text }}
+                                >
+                                  {item.status_text}
+                                </Text>
+                              </View>
+                              <Text className="text-[10px] text-gray-400">
+                                {formatDate(item.created_date)}
+                              </Text>
+                            </View>
                           </View>
-                          <Text
-                            className="text-sm font-bold"
-                            style={{
-                              color:
-                                m.totalPrice > 0 ? '#16a34a' : '#9ca3af',
-                            }}
-                          >
-                            ₹{m.totalPrice.toLocaleString('en-IN')}
-                          </Text>
-                        </View>
-                      ))}
-                  </View>
-                </>
-              )}
-            </View>
-
-            {/* Status breakdown */}
-            {Object.keys(byStatus).length > 0 && (
-              <View className="bg-white rounded-2xl p-4 mb-4">
-                <Text className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-3">
-                  Status Breakdown
-                </Text>
-                {Object.entries(byStatus).map(([status, count], idx, arr) => {
-                  const pct = total > 0 ? (count / total) * 100 : 0;
-                  const colors = STATUS_COLORS[status] || {
-                    bg: '#f3f4f6',
-                    text: '#6b7280',
-                  };
-                  return (
-                    <View
-                      key={status}
-                      className={`${idx !== arr.length - 1 ? 'mb-3' : ''}`}
-                    >
-                      <View className="flex-row justify-between mb-1.5">
-                        <Text className="text-xs font-medium text-gray-700">
-                          {status}
-                        </Text>
-                        <Text className="text-xs font-bold text-gray-900">
-                          {count}
+                          <ChevronRight size={16} color="#d1d5db" />
+                        </TouchableOpacity>
+                      );
+                    })}
+                    {items.length > 10 && (
+                      <View className="px-4 py-2 bg-gray-50">
+                        <Text className="text-[10px] text-gray-500 text-center">
+                          Showing 10 of {items.length}
                         </Text>
                       </View>
-                      <View className="h-2 bg-gray-100 rounded-full overflow-hidden">
-                        <View
-                          className="h-full rounded-full"
-                          style={{
-                            width: `${pct}%`,
-                            backgroundColor: colors.text,
-                          }}
-                        />
-                      </View>
-                    </View>
-                  );
-                })}
-              </View>
-            )}
-
-            {/* Recent activity */}
-            <Text className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2 px-1">
-              Recent Activity ({items.length})
-            </Text>
-            {items.length === 0 ? (
-              <View className="bg-white rounded-2xl p-8 items-center">
-                <FileText size={32} color="#d1d5db" />
-                <Text className="text-gray-400 text-sm mt-2">
-                  No stories in this period
-                </Text>
-              </View>
-            ) : (
-              <View className="bg-white rounded-2xl overflow-hidden">
-                {items.slice(0, 10).map((item, idx) => {
-                  const colors = STATUS_COLORS[item.status_text] || {
-                    bg: '#f3f4f6',
-                    text: '#6b7280',
-                  };
-                  const max = Math.min(items.length, 10);
-                  return (
-                    <TouchableOpacity
-                      key={item.id}
-                      onPress={() => router.push(`/stories/${item.id}` as any)}
-                      activeOpacity={0.7}
-                      className={`flex-row items-center px-4 py-3 ${
-                        idx !== max - 1 ? 'border-b border-gray-100' : ''
-                      }`}
-                    >
-                      <View className="flex-1">
-                        <Text
-                          className="text-sm font-semibold text-gray-900 mb-1"
-                          numberOfLines={1}
-                        >
-                          {item.headline}
-                        </Text>
-                        <View className="flex-row items-center">
-                          <View
-                            className="px-2 py-0.5 rounded-full mr-2"
-                            style={{ backgroundColor: colors.bg }}
-                          >
-                            <Text
-                              className="text-[9px] font-bold uppercase"
-                              style={{ color: colors.text }}
-                            >
-                              {item.status_text}
-                            </Text>
-                          </View>
-                          <Text className="text-[10px] text-gray-400">
-                            {formatDate(item.created_date)}
-                          </Text>
-                        </View>
-                      </View>
-                      <ChevronRight size={16} color="#d1d5db" />
-                    </TouchableOpacity>
-                  );
-                })}
-                {items.length > 10 && (
-                  <View className="px-4 py-2 bg-gray-50">
-                    <Text className="text-[10px] text-gray-500 text-center">
-                      Showing 10 of {items.length}
-                    </Text>
+                    )}
                   </View>
                 )}
-              </View>
+              </>
             )}
-          </>
-        )}
-      </ScrollView>
+          </View>
+        </ScrollView>
 
-      {/* Period picker modal */}
-      <Modal
-        visible={showPicker}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowPicker(false)}
-      >
-        <View className="flex-1 justify-end bg-black/40">
-          <View
-            className="bg-white rounded-t-3xl pb-6"
-            style={{ paddingBottom: Platform.OS === 'ios' ? 32 : 16 }}
-          >
-            <View className="flex-row items-center justify-between p-4 border-b border-gray-100">
-              <Text className="text-base font-bold text-gray-900">
-                Select Period
-              </Text>
-              <TouchableOpacity onPress={() => setShowPicker(false)}>
-                <X size={22} color="#374151" />
-              </TouchableOpacity>
-            </View>
-            {PRESETS.map((p) => (
-              <TouchableOpacity
-                key={p.key}
-                onPress={() => {
-                  setPresetKey(p.key);
-                  setShowPicker(false);
-                }}
-                className={`flex-row items-center justify-between px-5 py-4 ${
-                  presetKey === p.key ? 'bg-orange-50' : ''
-                }`}
-              >
-                <Text
-                  className={`text-base ${
-                    presetKey === p.key
-                      ? 'text-orange-600 font-semibold'
-                      : 'text-gray-800'
+        <Modal visible={showPicker} transparent animationType="slide" onRequestClose={() => setShowPicker(false)}>
+          <View className="flex-1 justify-end bg-black/40">
+            <View
+              className="bg-white pb-6"
+              style={{
+                borderTopLeftRadius: 24,
+                borderTopRightRadius: 24,
+                paddingBottom: Platform.OS === 'ios' ? 32 : 16,
+              }}
+            >
+              <View className="flex-row items-center justify-between p-4 border-b border-gray-100">
+                <Text className="text-base font-black text-gray-900">Select Period</Text>
+                <TouchableOpacity onPress={() => setShowPicker(false)}>
+                  <X size={22} color="#374151" />
+                </TouchableOpacity>
+              </View>
+              {PRESETS.map((p) => (
+                <TouchableOpacity
+                  key={p.key}
+                  onPress={() => {
+                    setPresetKey(p.key);
+                    setShowPicker(false);
+                  }}
+                  className={`flex-row items-center justify-between px-5 py-4 ${
+                    presetKey === p.key ? 'bg-purple-50' : ''
                   }`}
                 >
-                  {p.label}
-                </Text>
-                {presetKey === p.key && (
-                  <View className="w-2 h-2 bg-orange-500 rounded-full" />
-                )}
-              </TouchableOpacity>
-            ))}
+                  <Text
+                    className={`text-base ${presetKey === p.key ? 'font-black' : ''}`}
+                    style={{ color: presetKey === p.key ? '#7c3aed' : '#1f2937' }}
+                  >
+                    {p.label}
+                  </Text>
+                  {presetKey === p.key && (
+                    <View className="w-2 h-2 rounded-full" style={{ backgroundColor: '#7c3aed' }} />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </View>
           </View>
-        </View>
-      </Modal>
-    </SafeAreaView>
+        </Modal>
+      </SafeAreaView>
+    </View>
   );
 }
 
-function MiniStat({
-  Icon,
-  label,
-  value,
-  color,
-}: {
-  Icon: any;
-  label: string;
-  value: number;
-  color: string;
-}) {
+function MiniTile({ Icon, label, value, bg }: { Icon: any; label: string; value: number; bg: string }) {
   return (
-    <View className="flex-1 bg-white rounded-2xl p-3 items-center">
+    <View
+      className="flex-1"
+      style={{
+        backgroundColor: bg,
+        borderRadius: 14,
+        padding: 10,
+        overflow: 'hidden',
+      }}
+    >
       <View
-        className="w-8 h-8 rounded-lg items-center justify-center mb-2"
-        style={{ backgroundColor: color + '15' }}
+        style={{
+          position: 'absolute',
+          top: -10,
+          right: -10,
+          width: 50,
+          height: 50,
+          borderRadius: 25,
+          backgroundColor: '#fff',
+          opacity: 0.1,
+        }}
+      />
+      <View
+        style={{
+          width: 24,
+          height: 24,
+          borderRadius: 7,
+          backgroundColor: 'rgba(255,255,255,0.25)',
+          alignItems: 'center',
+          justifyContent: 'center',
+          marginBottom: 6,
+        }}
       >
-        <Icon size={14} color={color} />
+        <Icon size={12} color="#fff" />
       </View>
-      <Text className="text-xl font-bold text-gray-900">{value}</Text>
-      <Text className="text-[10px] text-gray-500 mt-0.5">{label}</Text>
+      <Text className="text-white font-black" style={{ fontSize: 17, lineHeight: 19 }}>
+        {value}
+      </Text>
+      <Text className="text-white/80 text-[9px] font-semibold mt-0.5">{label}</Text>
     </View>
   );
 }
